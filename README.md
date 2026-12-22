@@ -2,7 +2,15 @@
 
 A React Native (Expo + TypeScript) mobile UI prototype modeled after **Telegram for Android** ([TelegramMessenger/Telegram-Android](https://github.com/TelegramMessenger/Telegram-Android)), connecting **20 interactive screens** with local fictional data, live theming, and zero backend dependencies.
 
-> Detailed visual walkthrough and design notes are included in [`for_Seven7th.pdf`](./for_Seven7th.pdf).
+## Download Android APK
+
+Get the standalone **`Telegramium.apk`** (works offline on Android 7.0+ phones and emulators — no Metro server needed) from the **[Releases page](https://github.com/salahalsoofi/Telegramium/releases/latest)**.
+
+- **Phone:** Download `Telegramium.apk`, tap to open, and allow *Install unknown apps* when prompted.
+- **Emulator:** Drag and drop `Telegramium.apk` onto the emulator window, or run `adb install Telegramium.apk`.
+- **Supported ABIs:** `arm64-v8a`, `armeabi-v7a`, `x86_64`
+
+The APK is built and published automatically by [`.github/workflows/release-android.yml`](./.github/workflows/release-android.yml).
 
 ## Demo Verification Code
 
@@ -68,7 +76,7 @@ Telegramium/
 ├── App.tsx                       # Root navigation stack (20 screens) & providers
 ├── index.ts                      # Expo entry point
 ├── assets/                       # App icons, light/dark doodle wallpapers, 6 sample media photos
-├── for_Seven7th.pdf              # Report with rendered screenshots of all 20 screens
+├── .github/workflows/            # Automated Android APK build & GitHub Release workflow
 └── src/
     ├── theme.ts                  # Telegram Android Light/Dark palettes & 6 accents
     ├── types.ts                  # TypeScript models & typed route params

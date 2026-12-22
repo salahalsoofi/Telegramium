@@ -19,7 +19,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2AABEE"
       },
-      "package": "com.telegramium.prototype"
+      "package": "com.telegramium.prototype",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",

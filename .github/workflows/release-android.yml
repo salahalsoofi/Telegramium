@@ -1,0 +1,199 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create or update'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build Telegramium.apk & Publish Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag || 'v1.0.0' }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK environment
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "${SDK_ROOT}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "${SDK_ROOT}/platform-tools" >> "$GITHUB_PATH"
+          yes | "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build standalone release APK
+        working-directory: android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+
+      - name: Package and verify Telegramium.apk
+        id: apk
+        run: |
+          SRC="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$SRC"
+          cp "$SRC" Telegramium.apk
+          SIZE_BYTES=$(stat -c%s Telegramium.apk)
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", ${SIZE_BYTES}/1048576}")
+          SHA256=$(sha256sum Telegramium.apk | awk '{print $1}')
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+          echo "Telegramium.apk: ${SIZE_MB} MB | SHA-256: ${SHA256}"
+          unzip -l Telegramium.apk | grep -q "assets/index.android.bundle" \
+            && echo "Verified: assets/index.android.bundle is embedded inside APK."
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegramium-apk
+          path: Telegramium.apk
+          if-no-files-found: error
+
+      - name: Compose release notes
+        run: |
+          cat > release-notes.md <<'EOF'
+          # Telegramium __TAG__ — Android UI Prototype
+
+          A standalone Android build of **Telegramium**, a 20-screen React Native (Expo SDK 58 + TypeScript) prototype faithfully modeled after **Telegram for Android** ([TelegramMessenger/Telegram-Android](https://github.com/TelegramMessenger/Telegram-Android)). Works **100% offline** with embedded JavaScript bundle and fictional sample data — no Metro server or backend required.
+
+          ---
+
+          ## Download & Checksum
+
+          | Asset | Size | Architecture | Min Android |
+          | :--- | :--- | :--- | :--- |
+          | **`Telegramium.apk`** | `__SIZE_MB__ MB` | `arm64-v8a`, `armeabi-v7a`, `x86_64` | Android 7.0 (API 24) |
+
+          **SHA-256:**
+          ```text
+          __SHA256__
+          ```
+
+          ---
+
+          ## Demo Sign-In Credentials
+
+          - **Phone number:** Any sample number (prefilled with `+20 10 4429 8810`)
+          - **Verification code:** **`12345`** (5 digits — tap *Tap to fill demo code* for convenience)
+
+          ---
+
+          ## How to Install
+
+          ### Android Phone
+          1. Download **`Telegramium.apk`** from the **Assets** section below.
+          2. Open the downloaded file from your Notifications or Files app.
+          3. If prompted, allow **Install unknown apps** for your browser or file manager.
+          4. Tap **Install**, then launch **Telegramium**.
+
+          ### Android Emulator
+          - Drag and drop **`Telegramium.apk`** directly onto the running emulator window, **or**
+          - Install via ADB:
+            ```bash
+            adb install -r Telegramium.apk
+            ```
+
+          ---
+
+          ## What's Included (20 Connected Screens)
+
+          | # | Screen | Highlights |
+          | :-: | :--- | :--- |
+          | 1 | Welcome | Telegram-style logo, intro copy, **Start Messaging** action |
+          | 2 | Phone Number | Country selector updating dialing code, phone field, validation |
+          | 3 | Verification Code | Shows entered number, 5 code boxes, edit number, demo code `12345` |
+          | 4 | Chat List | Pinned, unread badge, muted chats, slide-over drawer, search & compose FAB |
+          | 5 | Global Search | Live filtering grouped into **Chats** and **Messages** |
+          | 6 | Contacts | Alphabetical grouped list with avatars & online/last-seen status |
+          | 7 | New Message | **New Group**, **New Channel**, and contact list |
+          | 8 | Private Chat | Incoming/outgoing bubbles, timestamps, read checks, live composer |
+          | 9 | Contact Profile | Avatar, status, username, bio, mute toggle, **Shared Media** entry |
+          | 10 | Shared Media | **Media** grid, **Files** list, and **Links** preview tabs |
+          | 11 | Media Viewer | Full-screen dark viewer with sender, date, caption, prev/next controls |
+          | 12 | Group Chat | Multi-participant bubbles, sender colors, avatars, date separator |
+          | 13 | Group Information | Group photo, description, member list with **Admin** badge, shared media |
+          | 14 | New Group — Select Members | Searchable contact list, selection chips, live count, gated **Next** |
+          | 15 | New Group — Group Details | Avatar color placeholder, name input, member summary, **Create** |
+          | 16 | Channel Feed | Text & image broadcast posts, timestamps, view counts, interactive reactions |
+          | 17 | Channel Information | Description, `t.me/` public link, subscribers, notification toggle |
+          | 18 | New Channel | Image placeholder, name & description fields wired to Feed & Info |
+          | 19 | Settings | Profile header, labeled sections, **Chat Appearance** link |
+          | 20 | Chat Appearance | Light/Dark theme, 6 accent colors, text size control, live preview |
+
+          ---
+
+          ## Notes & Scope
+          - Signed with the standard Android debug keystore so it installs cleanly on devices and emulators for testing/prototype review.
+          - All contacts, conversations, groups, channels, media, files, and links are fictional local sample data stored in memory (restarting the app resets changes).
+          - Built automatically by GitHub Actions from commit `__SHA__`.
+          EOF
+          sed -i \
+            -e 's/^          //' \
+            -e "s/__TAG__/${{ steps.meta.outputs.tag }}/g" \
+            -e "s/__SIZE_MB__/${{ steps.apk.outputs.size_mb }}/g" \
+            -e "s/__SHA256__/${{ steps.apk.outputs.sha256 }}/g" \
+            -e "s/__SHA__/${GITHUB_SHA::7}/g" \
+            release-notes.md
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          TITLE="Telegramium ${TAG} — Android Prototype"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Telegramium.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" Telegramium.apk \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              --target "${GITHUB_SHA}" \
+              --latest
+          fi
