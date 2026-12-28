@@ -20,7 +20,10 @@ interface AppContextValue {
   toggleReaction: (chatId: string, messageId: string, emoji: string) => void;
   getOrCreatePrivateChat: (contactId: string, name: string, initials: string, color: string, avatar?: any) => string;
   createGroup: (name: string, memberIds: string[], color: string) => string;
+  updateGroupName: (chatId: string, name: string) => void;
+  updateGroupMembers: (chatId: string, memberIds: string[]) => void;
   createChannel: (name: string, description: string, color: string) => string;
+  postToChannel: (chatId: string, text: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -134,6 +137,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return id;
   };
 
+  const updateGroupName = (chatId: string, name: string) => {
+    const clean = name.trim();
+    if (!clean) return;
+    setChats((prev) =>
+      prev.map((c) => (c.id === chatId ? { ...c, title: clean, initials: getInitials(clean) } : c))
+    );
+  };
+
+  const updateGroupMembers = (chatId: string, memberIds: string[]) => {
+    const unique = Array.from(new Set(['me', ...memberIds]));
+    setChats((prev) => prev.map((c) => (c.id === chatId ? { ...c, memberIds: unique } : c)));
+  };
+
   const createChannel = (name: string, description: string, color: string) => {
     const id = `channel_${Date.now()}`;
     const now = formatTimeNow();
@@ -147,6 +163,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       description: description.trim() || 'Broadcast channel created in Telegramium.',
       publicLink: `t.me/${slug}`,
       subscribers: 1,
+      isOwner: true,
       unreadCount: 0,
       lastTime: now,
       messages: [
@@ -168,6 +185,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return id;
   };
 
+  const postToChannel = (chatId: string, text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    const now = formatTimeNow();
+    const post: Message = {
+      id: `cp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      senderId: chatId,
+      text: clean,
+      time: now,
+      views: 1,
+      reactions: [
+        { emoji: '👍', count: 0 },
+        { emoji: '🔥', count: 0 },
+        { emoji: '❤️', count: 0 },
+      ],
+    };
+    setChats((prev) =>
+      prev.map((c) =>
+        c.id === chatId ? { ...c, messages: [...c.messages, post], lastTime: now } : c
+      )
+    );
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -187,7 +227,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleReaction,
         getOrCreatePrivateChat,
         createGroup,
+        updateGroupName,
+        updateGroupMembers,
         createChannel,
+        postToChannel,
       }}
     >
       {children}

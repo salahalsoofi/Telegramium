@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   FlatList,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -12,21 +14,33 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Avatar, ChatWallpaper, DatePill, HeaderBar } from '../components/Shared';
+import { Avatar, ChatWallpaper, ComposerBar, DatePill, HeaderBar } from '../components/Shared';
 import { AVATAR_COLORS } from '../data';
 import { useApp } from '../store';
-import { RootStackParamList } from '../types';
+import { Message, RootStackParamList } from '../types';
 
 export function ChannelFeedScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'ChannelFeed'>) {
-  const { theme, chats, toggleReaction, toggleMute } = useApp();
+  const { theme, chats, toggleReaction, toggleMute, postToChannel } = useApp();
+  const [draft, setDraft] = useState('');
+  const listRef = useRef<FlatList<Message>>(null);
   const chat = chats.find((c) => c.id === route.params.chatId);
   if (!chat) return null;
 
+  const handlePost = () => {
+    if (!draft.trim()) return;
+    postToChannel(chat.id, draft);
+    setDraft('');
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
+  };
+
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: theme.bg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <HeaderBar
         theme={theme}
         title={chat.title}
@@ -46,6 +60,7 @@ export function ChannelFeedScreen({
 
       <ChatWallpaper theme={theme}>
         <FlatList
+          ref={listRef}
           data={chat.messages}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 10 }}
@@ -115,18 +130,28 @@ export function ChannelFeedScreen({
         />
       </ChatWallpaper>
 
-      <TouchableOpacity
-        onPress={() => toggleMute(chat.id)}
-        style={[
-          styles.muteBar,
-          { backgroundColor: theme.surface, borderTopColor: theme.divider },
-        ]}
-      >
-        <Text style={{ color: theme.accent.primary, fontSize: 15, fontWeight: '700', letterSpacing: 0.4 }}>
-          {chat.muted ? 'UNMUTE' : 'MUTE'}
-        </Text>
-      </TouchableOpacity>
-    </View>
+      {chat.isOwner ? (
+        <ComposerBar
+          theme={theme}
+          value={draft}
+          onChangeText={setDraft}
+          onSend={handlePost}
+          placeholder="Broadcast message..."
+        />
+      ) : (
+        <TouchableOpacity
+          onPress={() => toggleMute(chat.id)}
+          style={[
+            styles.muteBar,
+            { backgroundColor: theme.surface, borderTopColor: theme.divider },
+          ]}
+        >
+          <Text style={{ color: theme.accent.primary, fontSize: 15, fontWeight: '700', letterSpacing: 0.4 }}>
+            {chat.muted ? 'UNMUTE' : 'MUTE'}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </KeyboardAvoidingView>
   );
 }
 

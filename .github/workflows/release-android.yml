@@ -98,87 +98,18 @@ jobs:
       - name: Compose release notes
         run: |
           cat > release-notes.md <<'EOF'
-          # Telegramium __TAG__ — Android UI Prototype
+          **`Telegramium.apk`** (`__SIZE_MB__ MB`) — Android 7.0+ (phones & emulators)
+          SHA-256: `__SHA256__`
 
-          A standalone Android build of **Telegramium**, a 20-screen React Native (Expo SDK 58 + TypeScript) prototype faithfully modeled after **Telegram for Android** ([TelegramMessenger/Telegram-Android](https://github.com/TelegramMessenger/Telegram-Android)). Works **100% offline** with embedded JavaScript bundle and fictional sample data — no Metro server or backend required.
+          Demo code: **`12345`**
 
-          ---
-
-          ## Download & Checksum
-
-          | Asset | Size | Architecture | Min Android |
-          | :--- | :--- | :--- | :--- |
-          | **`Telegramium.apk`** | `__SIZE_MB__ MB` | `arm64-v8a`, `armeabi-v7a`, `x86_64` | Android 7.0 (API 24) |
-
-          **SHA-256:**
-          ```text
-          __SHA256__
-          ```
-
-          ---
-
-          ## Demo Sign-In Credentials
-
-          - **Phone number:** Any sample number (prefilled with `+20 10 4429 8810`)
-          - **Verification code:** **`12345`** (5 digits — tap *Tap to fill demo code* for convenience)
-
-          ---
-
-          ## How to Install
-
-          ### Android Phone
-          1. Download **`Telegramium.apk`** from the **Assets** section below.
-          2. Open the downloaded file from your Notifications or Files app.
-          3. If prompted, allow **Install unknown apps** for your browser or file manager.
-          4. Tap **Install**, then launch **Telegramium**.
-
-          ### Android Emulator
-          - Drag and drop **`Telegramium.apk`** directly onto the running emulator window, **or**
-          - Install via ADB:
-            ```bash
-            adb install -r Telegramium.apk
-            ```
-
-          ---
-
-          ## What's Included (20 Connected Screens)
-
-          | # | Screen | Highlights |
-          | :-: | :--- | :--- |
-          | 1 | Welcome | Telegram-style logo, intro copy, **Start Messaging** action |
-          | 2 | Phone Number | Country selector updating dialing code, phone field, validation |
-          | 3 | Verification Code | Shows entered number, 5 code boxes, edit number, demo code `12345` |
-          | 4 | Chat List | Pinned, unread badge, muted chats, slide-over drawer, search & compose FAB |
-          | 5 | Global Search | Live filtering grouped into **Chats** and **Messages** |
-          | 6 | Contacts | Alphabetical grouped list with avatars & online/last-seen status |
-          | 7 | New Message | **New Group**, **New Channel**, and contact list |
-          | 8 | Private Chat | Incoming/outgoing bubbles, timestamps, read checks, live composer |
-          | 9 | Contact Profile | Avatar, status, username, bio, mute toggle, **Shared Media** entry |
-          | 10 | Shared Media | **Media** grid, **Files** list, and **Links** preview tabs |
-          | 11 | Media Viewer | Full-screen dark viewer with sender, date, caption, prev/next controls |
-          | 12 | Group Chat | Multi-participant bubbles, sender colors, avatars, date separator |
-          | 13 | Group Information | Group photo, description, member list with **Admin** badge, shared media |
-          | 14 | New Group — Select Members | Searchable contact list, selection chips, live count, gated **Next** |
-          | 15 | New Group — Group Details | Avatar color placeholder, name input, member summary, **Create** |
-          | 16 | Channel Feed | Text & image broadcast posts, timestamps, view counts, interactive reactions |
-          | 17 | Channel Information | Description, `t.me/` public link, subscribers, notification toggle |
-          | 18 | New Channel | Image placeholder, name & description fields wired to Feed & Info |
-          | 19 | Settings | Profile header, labeled sections, **Chat Appearance** link |
-          | 20 | Chat Appearance | Light/Dark theme, 6 accent colors, text size control, live preview |
-
-          ---
-
-          ## Notes & Scope
-          - Signed with the standard Android debug keystore so it installs cleanly on devices and emulators for testing/prototype review.
-          - All contacts, conversations, groups, channels, media, files, and links are fictional local sample data stored in memory (restarting the app resets changes).
-          - Built automatically by GitHub Actions from commit `__SHA__`.
+          Install: download **`Telegramium.apk`** below and open it, or run `adb install -r Telegramium.apk`.
           EOF
           sed -i \
             -e 's/^          //' \
             -e "s/__TAG__/${{ steps.meta.outputs.tag }}/g" \
             -e "s/__SIZE_MB__/${{ steps.apk.outputs.size_mb }}/g" \
             -e "s/__SHA256__/${{ steps.apk.outputs.sha256 }}/g" \
-            -e "s/__SHA__/${GITHUB_SHA::7}/g" \
             release-notes.md
 
       - name: Create or update GitHub Release

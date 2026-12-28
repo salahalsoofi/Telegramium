@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -95,8 +96,19 @@ export function GroupInfoScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'GroupInfo'>) {
-  const { theme, chats, toggleMute } = useApp();
+  const { theme, chats, toggleMute, updateGroupName, updateGroupMembers } = useApp();
   const chat = chats.find((c) => c.id === route.params.chatId);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [draftName, setDraftName] = useState('');
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [memberQuery, setMemberQuery] = useState('');
+  const [draftMembers, setDraftMembers] = useState<string[]>([]);
+
+  const filteredContacts = useMemo(() => {
+    const q = memberQuery.trim().toLowerCase();
+    return CONTACTS.filter((c) => !q || c.name.toLowerCase().includes(q));
+  }, [memberQuery]);
+
   if (!chat) return null;
 
   const members = (chat.memberIds ?? ['me']).map((id) =>
@@ -104,6 +116,32 @@ export function GroupInfoScreen({
       ? { ...CURRENT_USER, status: 'online', online: true }
       : getContactById(id)
   ).filter(Boolean) as { id: string; name: string; initials: string; color: string; avatar?: any; status: string; online: boolean }[];
+
+  const openRename = () => {
+    setDraftName(chat.title);
+    setRenameOpen(true);
+  };
+
+  const saveRename = () => {
+    if (!draftName.trim()) return;
+    updateGroupName(chat.id, draftName);
+    setRenameOpen(false);
+  };
+
+  const openMembers = () => {
+    setDraftMembers((chat.memberIds ?? []).filter((id) => id !== 'me'));
+    setMemberQuery('');
+    setMembersOpen(true);
+  };
+
+  const toggleDraftMember = (id: string) => {
+    setDraftMembers((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const saveMembers = () => {
+    updateGroupMembers(chat.id, draftMembers);
+    setMembersOpen(false);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.sectionBg }}>
@@ -117,6 +155,14 @@ export function GroupInfoScreen({
               {members.length} members
             </Text>
           </View>
+          <TouchableOpacity
+            testID="rename-group-btn"
+            onPress={openRename}
+            style={{ padding: 10 }}
+            accessibilityLabel="Edit group name"
+          >
+            <Ionicons name="pencil" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
 
         <View style={[styles.card, { backgroundColor: theme.surface }]}>
@@ -127,6 +173,16 @@ export function GroupInfoScreen({
         </View>
 
         <View style={[styles.card, { backgroundColor: theme.surface, marginTop: 10 }]}>
+          <TouchableOpacity
+            testID="open-group-chat-btn"
+            onPress={() => navigation.goBack()}
+            style={[styles.menuRow, { borderBottomColor: theme.divider, borderBottomWidth: StyleSheet.hairlineWidth }]}
+          >
+            <Ionicons name="chatbubble-outline" size={22} color={theme.accent.primary} />
+            <Text style={{ color: theme.accent.primary, fontSize: 16, fontWeight: '500', marginLeft: 14 }}>
+              Open Group Chat
+            </Text>
+          </TouchableOpacity>
           <View style={styles.switchRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Ionicons name="notifications-outline" size={22} color={theme.subText} />
@@ -153,9 +209,14 @@ export function GroupInfoScreen({
         </View>
 
         <View style={[styles.card, { backgroundColor: theme.surface, marginTop: 10 }]}>
-          <Text style={[styles.sectionTitle, { color: theme.sectionTitle }]}>
-            {members.length} Members
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 18 }}>
+            <Text style={[styles.sectionTitle, { color: theme.sectionTitle }]}>
+              {members.length} Members
+            </Text>
+            <TouchableOpacity testID="edit-group-members-btn" onPress={openMembers} style={{ paddingTop: 6 }}>
+              <Text style={{ color: theme.accent.primary, fontSize: 13, fontWeight: '700' }}>Edit Members</Text>
+            </TouchableOpacity>
+          </View>
           {members.map((m) => (
             <View key={m.id} style={[styles.memberRow, { borderBottomColor: theme.divider }]}>
               <Avatar initials={m.initials} color={m.color} image={m.avatar} size={44} online={m.online} badgeColor={theme.surface} />
@@ -174,6 +235,113 @@ export function GroupInfoScreen({
           ))}
         </View>
       </ScrollView>
+
+      {/* Rename Group Modal */}
+      <Modal visible={renameOpen} transparent animationType="fade" onRequestClose={() => setRenameOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
+            <Text style={{ color: theme.text, fontSize: 17, fontWeight: '600', marginBottom: 12 }}>
+              Change group name
+            </Text>
+            <TextInput
+              testID="group-rename-input"
+              value={draftName}
+              onChangeText={setDraftName}
+              placeholder="Group name"
+              placeholderTextColor={theme.metaText}
+              autoFocus
+              style={{
+                borderBottomWidth: 1.8,
+                borderBottomColor: theme.accent.primary,
+                color: theme.text,
+                fontSize: 16,
+                paddingVertical: 8,
+              }}
+            />
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 18, gap: 12 }}>
+              <TouchableOpacity onPress={() => setRenameOpen(false)} style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+                <Text style={{ color: theme.subText, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="save-group-name-btn"
+                disabled={!draftName.trim()}
+                onPress={saveRename}
+                style={{ paddingHorizontal: 12, paddingVertical: 8, opacity: draftName.trim() ? 1 : 0.45 }}
+              >
+                <Text style={{ color: theme.accent.primary, fontSize: 15, fontWeight: '700' }}>Save</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Edit Members Modal */}
+      <Modal visible={membersOpen} transparent animationType="slide" onRequestClose={() => setMembersOpen(false)}>
+        <View style={styles.sheetBackdrop}>
+          <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+            <View style={[styles.modalHead, { borderBottomColor: theme.divider }]}>
+              <View>
+                <Text style={{ color: theme.text, fontSize: 18, fontWeight: '600' }}>Select Members</Text>
+                <Text style={{ color: theme.subText, fontSize: 12 }}>
+                  {draftMembers.length} selected (+ you)
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setMembersOpen(false)}>
+                <Ionicons name="close" size={24} color={theme.subText} />
+              </TouchableOpacity>
+            </View>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider }}>
+              <TextInput
+                value={memberQuery}
+                onChangeText={setMemberQuery}
+                placeholder="Search contacts..."
+                placeholderTextColor={theme.metaText}
+                style={{ color: theme.text, fontSize: 15, paddingVertical: 6 }}
+              />
+            </View>
+            <FlatList
+              data={filteredContacts}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => {
+                const isSel = draftMembers.includes(item.id);
+                return (
+                  <TouchableOpacity
+                    testID={`toggle-group-member-${item.id}`}
+                    onPress={() => toggleDraftMember(item.id)}
+                    style={[styles.memberRow, { borderBottomColor: theme.divider }]}
+                  >
+                    <Avatar initials={item.initials} color={item.color} image={item.avatar} size={42} />
+                    <View style={{ marginLeft: 12, flex: 1 }}>
+                      <Text style={{ color: theme.text, fontSize: 15, fontWeight: '500' }}>{item.name}</Text>
+                      <Text style={{ color: item.online ? theme.online : theme.subText, fontSize: 12 }}>{item.status}</Text>
+                    </View>
+                    <Ionicons
+                      name={isSel ? 'checkbox' : 'square-outline'}
+                      size={22}
+                      color={isSel ? theme.accent.primary : theme.metaText}
+                    />
+                  </TouchableOpacity>
+                );
+              }}
+            />
+            <View style={{ paddingHorizontal: 18, paddingTop: 10 }}>
+              <TouchableOpacity
+                testID="save-group-members-btn"
+                onPress={saveMembers}
+                style={{
+                  height: 46,
+                  borderRadius: 8,
+                  backgroundColor: theme.accent.primary,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>Save Members</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -434,4 +602,15 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   photoPlaceholder: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', paddingHorizontal: 26 },
+  modalCard: { borderRadius: 12, padding: 20 },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  modalSheet: { maxHeight: '78%', borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 18 },
+  modalHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
 });

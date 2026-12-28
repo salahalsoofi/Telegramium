@@ -73,6 +73,7 @@ export interface Chat {
   memberIds?: string[];
   adminId?: string;
   subscribers?: number;
+  isOwner?: boolean;
   pinned?: boolean;
   muted?: boolean;
   unreadCount: number;
