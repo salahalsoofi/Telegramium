@@ -129,11 +129,11 @@ export function ChatAppearanceScreen({
               <MessageBubble
                 theme={theme}
                 isOutgoing={false}
-                senderName="Amina Hassan"
+                senderName="Caitlyn"
                 senderColor={theme.accent.primary}
                 message={{
                   id: 'p1',
-                  senderId: 'amina',
+                  senderId: 'caitlyn',
                   text: 'Do you like the updated theme and message font size?',
                   time: '21:12',
                 }}

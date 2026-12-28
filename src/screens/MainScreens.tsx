@@ -82,6 +82,7 @@ export function ChatListScreen({ navigation }: NativeStackScreenProps<RootStackP
               <Avatar
                 initials={item.initials}
                 color={item.color}
+                image={item.avatar ?? contact?.avatar}
                 size={52}
                 online={item.kind === 'private' && Boolean(contact?.online)}
                 badgeColor={theme.surface}
@@ -349,7 +350,7 @@ export function GlobalSearchScreen({ navigation }: NativeStackScreenProps<RootSt
                 onPress={() => openChatByKind(navigation, c)}
                 style={[styles.chatRow, { backgroundColor: theme.surface }]}
               >
-                <Avatar initials={c.initials} color={c.color} size={44} />
+                <Avatar initials={c.initials} color={c.color} image={c.avatar} size={44} />
                 <View style={[styles.chatMeta, { borderBottomColor: theme.divider }]}>
                   <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>{c.title}</Text>
                   <Text style={{ color: theme.subText, fontSize: 13, marginTop: 2 }}>
@@ -368,7 +369,7 @@ export function GlobalSearchScreen({ navigation }: NativeStackScreenProps<RootSt
               onPress={() => openChatByKind(navigation, item.chat)}
               style={[styles.chatRow, { backgroundColor: theme.surface }]}
             >
-              <Avatar initials={item.chat.initials} color={item.chat.color} size={44} />
+              <Avatar initials={item.chat.initials} color={item.chat.color} image={item.chat.avatar} size={44} />
               <View style={[styles.chatMeta, { borderBottomColor: theme.divider }]}>
                 <View style={styles.rowBetween}>
                   <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }}>
@@ -420,12 +421,12 @@ export function ContactsScreen({ navigation }: NativeStackScreenProps<RootStackP
         renderItem={({ item }) => (
           <TouchableOpacity
             onPress={() => {
-              const chatId = getOrCreatePrivateChat(item.id, item.name, item.initials, item.color);
+              const chatId = getOrCreatePrivateChat(item.id, item.name, item.initials, item.color, item.avatar);
               navigation.navigate('PrivateChat', { chatId });
             }}
             style={styles.contactRow}
           >
-            <Avatar initials={item.initials} color={item.color} size={46} online={item.online} badgeColor={theme.surface} />
+            <Avatar initials={item.initials} color={item.color} image={item.avatar} size={46} online={item.online} badgeColor={theme.surface} />
             <View style={{ marginLeft: 14, flex: 1 }}>
               <Text style={{ color: theme.text, fontSize: 16, fontWeight: '500' }}>{item.name}</Text>
               <Text style={{ color: item.online ? theme.online : theme.subText, fontSize: 13, marginTop: 2 }}>
@@ -479,12 +480,12 @@ export function NewMessageScreen({ navigation }: NativeStackScreenProps<RootStac
         renderItem={({ item }) => (
           <TouchableOpacity
             onPress={() => {
-              const chatId = getOrCreatePrivateChat(item.id, item.name, item.initials, item.color);
+              const chatId = getOrCreatePrivateChat(item.id, item.name, item.initials, item.color, item.avatar);
               navigation.navigate('PrivateChat', { chatId });
             }}
             style={styles.contactRow}
           >
-            <Avatar initials={item.initials} color={item.color} size={46} online={item.online} badgeColor={theme.surface} />
+            <Avatar initials={item.initials} color={item.color} image={item.avatar} size={46} online={item.online} badgeColor={theme.surface} />
             <View style={{ marginLeft: 14, flex: 1 }}>
               <Text style={{ color: theme.text, fontSize: 16, fontWeight: '500' }}>{item.name}</Text>
               <Text style={{ color: item.online ? theme.online : theme.subText, fontSize: 13, marginTop: 2 }}>

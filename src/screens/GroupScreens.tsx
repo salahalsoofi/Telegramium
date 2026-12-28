@@ -79,6 +79,7 @@ export function GroupChatScreen({
                   senderName={sender?.name}
                   senderColor={sender?.color}
                   senderInitials={sender?.initials}
+                  senderAvatar={sender?.avatar}
                 />
               </View>
             );
@@ -102,7 +103,7 @@ export function GroupInfoScreen({
     id === 'me'
       ? { ...CURRENT_USER, status: 'online', online: true }
       : getContactById(id)
-  ).filter(Boolean) as { id: string; name: string; initials: string; color: string; status: string; online: boolean }[];
+  ).filter(Boolean) as { id: string; name: string; initials: string; color: string; avatar?: any; status: string; online: boolean }[];
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.sectionBg }}>
@@ -157,7 +158,7 @@ export function GroupInfoScreen({
           </Text>
           {members.map((m) => (
             <View key={m.id} style={[styles.memberRow, { borderBottomColor: theme.divider }]}>
-              <Avatar initials={m.initials} color={m.color} size={44} online={m.online} badgeColor={theme.surface} />
+              <Avatar initials={m.initials} color={m.color} image={m.avatar} size={44} online={m.online} badgeColor={theme.surface} />
               <View style={{ marginLeft: 14, flex: 1 }}>
                 <Text style={{ color: theme.text, fontSize: 15, fontWeight: '500' }}>{m.name}</Text>
                 <Text style={{ color: m.online ? theme.online : theme.subText, fontSize: 13 }}>
@@ -218,7 +219,7 @@ export function NewGroupMembersScreen({
                 onPress={() => toggle(id)}
                 style={[styles.chip, { backgroundColor: theme.chipBg }]}
               >
-                <Avatar initials={c.initials} color={c.color} size={24} />
+                <Avatar initials={c.initials} color={c.color} image={c.avatar} size={24} />
                 <Text style={{ color: theme.text, fontSize: 13, marginLeft: 6, marginRight: 4 }}>
                   {c.name.split(' ')[0]}
                 </Text>
@@ -249,7 +250,7 @@ export function NewGroupMembersScreen({
               style={[styles.memberRow, { borderBottomColor: theme.divider }]}
             >
               <View>
-                <Avatar initials={item.initials} color={item.color} size={46} />
+                <Avatar initials={item.initials} color={item.color} image={item.avatar} size={46} />
                 {isSel && (
                   <View style={[styles.checkDot, { backgroundColor: theme.accent.primary, borderColor: theme.surface }]}>
                     <Ionicons name="checkmark" size={13} color="#FFFFFF" />
@@ -350,7 +351,7 @@ export function NewGroupDetailsScreen({
           </Text>
           {members.map((m) => (
             <View key={m.id} style={[styles.memberRow, { borderBottomColor: theme.divider }]}>
-              <Avatar initials={m.initials} color={m.color} size={42} />
+              <Avatar initials={m.initials} color={m.color} image={m.avatar} size={42} />
               <View style={{ marginLeft: 14 }}>
                 <Text style={{ color: theme.text, fontSize: 15, fontWeight: '500' }}>{m.name}</Text>
                 <Text style={{ color: theme.subText, fontSize: 13 }}>{m.status}</Text>

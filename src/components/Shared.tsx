@@ -1,6 +1,8 @@
 import React from 'react';
 import {
+  Image,
   ImageBackground,
+  ImageSourcePropType,
   StyleSheet,
   Text,
   TextInput,
@@ -19,6 +21,7 @@ export function Avatar({
   online = false,
   badgeColor,
   icon,
+  image,
 }: {
   initials: string;
   color: string;
@@ -26,6 +29,7 @@ export function Avatar({
   online?: boolean;
   badgeColor?: string;
   icon?: keyof typeof Ionicons.glyphMap;
+  image?: ImageSourcePropType;
 }) {
   return (
     <View style={{ width: size, height: size }}>
@@ -37,9 +41,12 @@ export function Avatar({
           backgroundColor: color,
           alignItems: 'center',
           justifyContent: 'center',
+          overflow: 'hidden',
         }}
       >
-        {icon ? (
+        {image ? (
+          <Image source={image} style={{ width: size, height: size }} resizeMode="cover" />
+        ) : icon ? (
           <Ionicons name={icon} size={size * 0.48} color="#FFFFFF" />
         ) : (
           <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: Math.round(size * 0.36) }}>
@@ -211,6 +218,7 @@ export function MessageBubble({
   senderColor,
   showAvatar,
   senderInitials,
+  senderAvatar,
 }: {
   theme: AppTheme;
   message: Message;
@@ -219,6 +227,7 @@ export function MessageBubble({
   senderColor?: string;
   showAvatar?: boolean;
   senderInitials?: string;
+  senderAvatar?: ImageSourcePropType;
 }) {
   const bg = isOutgoing ? theme.outgoingBubble : theme.incomingBubble;
   const timeColor = isOutgoing ? theme.bubbleTimeOut : theme.bubbleTimeIn;
@@ -234,7 +243,7 @@ export function MessageBubble({
     >
       {!isOutgoing && showAvatar && (
         <View style={{ marginRight: 6 }}>
-          <Avatar initials={senderInitials ?? 'U'} color={senderColor ?? '#65AADD'} size={30} />
+          <Avatar initials={senderInitials ?? 'U'} color={senderColor ?? '#65AADD'} image={senderAvatar} size={30} />
         </View>
       )}
       <View

@@ -18,7 +18,7 @@ interface AppContextValue {
   toggleMute: (chatId: string) => void;
   markChatRead: (chatId: string) => void;
   toggleReaction: (chatId: string, messageId: string, emoji: string) => void;
-  getOrCreatePrivateChat: (contactId: string, name: string, initials: string, color: string) => string;
+  getOrCreatePrivateChat: (contactId: string, name: string, initials: string, color: string, avatar?: any) => string;
   createGroup: (name: string, memberIds: string[], color: string) => string;
   createChannel: (name: string, description: string, color: string) => string;
 }
@@ -84,7 +84,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const getOrCreatePrivateChat = (contactId: string, name: string, initials: string, color: string) => {
+  const getOrCreatePrivateChat = (contactId: string, name: string, initials: string, color: string, avatar?: any) => {
     const existing = chats.find((c) => c.kind === 'private' && c.contactId === contactId);
     if (existing) return existing.id;
     const id = `chat_${contactId}`;
@@ -94,11 +94,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       title: name,
       initials,
       color,
+      avatar,
       contactId,
       unreadCount: 0,
       lastTime: formatTimeNow(),
       messages: [
-        { id: `init_${contactId}`, senderId: contactId, text: `Hi Tariq! Start a conversation here.`, time: formatTimeNow(), dateLabel: 'Today' },
+        { id: `init_${contactId}`, senderId: contactId, text: `Hi Seven7th! Start a conversation here.`, time: formatTimeNow(), dateLabel: 'Today' },
       ],
       media: DEFAULT_MEDIA.slice(0, 4),
       files: DEFAULT_FILES.slice(0, 3),

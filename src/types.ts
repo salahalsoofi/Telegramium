@@ -14,6 +14,7 @@ export interface Contact {
   name: string;
   initials: string;
   color: string;
+  avatar?: ImageSourcePropType;
   status: string;
   online: boolean;
   username: string;
@@ -65,6 +66,7 @@ export interface Chat {
   title: string;
   initials: string;
   color: string;
+  avatar?: ImageSourcePropType;
   contactId?: string;
   description?: string;
   publicLink?: string;

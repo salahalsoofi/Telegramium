@@ -53,6 +53,7 @@ export function PrivateChatScreen({
           <Avatar
             initials={chat.initials}
             color={chat.color}
+            image={chat.avatar ?? contact?.avatar}
             size={38}
             online={contact?.online}
             badgeColor={theme.headerBg}
@@ -108,7 +109,7 @@ export function ContactProfileScreen({
       <HeaderBar theme={theme} title="Profile" onBack={() => navigation.goBack()} />
       <ScrollView>
         <View style={[styles.profileHero, { backgroundColor: theme.headerBg }]}>
-          <Avatar initials={contact.initials} color={contact.color} size={74} />
+          <Avatar initials={contact.initials} color={contact.color} image={contact.avatar} size={74} />
           <View style={{ marginLeft: 18, flex: 1 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600' }}>{contact.name}</Text>
             <Text style={{ color: theme.headerSub, fontSize: 14, marginTop: 3 }}>{contact.status}</Text>
