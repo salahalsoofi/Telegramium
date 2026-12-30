@@ -2,6 +2,8 @@
 
 A React Native (Expo + TypeScript) mobile UI prototype modeled after **Telegram for Android** ([TelegramMessenger/Telegram-Android](https://github.com/TelegramMessenger/Telegram-Android)), connecting **20 interactive screens** with local fictional data, live theming, and zero backend dependencies.
 
+DISCLAIMER: this app is a project for university that mimics Telegram's UI and some functionalities, it is not of value except for those concerned.
+
 ## Download Android APK
 
 Get the standalone **`Telegramium.apk`** (works offline on Android 7.0+ phones and emulators — no Metro server needed) from the **[Releases page](https://github.com/salahalsoofi/Telegramium/releases/latest)**.
